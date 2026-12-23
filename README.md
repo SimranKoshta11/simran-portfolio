@@ -1,71 +1,103 @@
-# Simran Koshta — Portfolio
+# Simran Koshta — Developer Portfolio
 
-A responsive developer portfolio built with React, Vite, Framer Motion and Lucide icons. The hero workstation uses lightweight CSS 3D transforms, while the interactive contact globe uses a custom canvas renderer; no WebGL or Three.js dependency is required.
+A responsive personal portfolio built with React and Vite. It showcases Simran's projects, education, work experience, skills, coding activity, and contact information.
+
+**GitHub repository:** [SimranKoshta11/simran-portfolio](https://github.com/SimranKoshta11/simran-portfolio)
+
+## Features
+
+- Responsive layout for phones, tablets, laptops, and desktop screens
+- Animated hero section and scroll-triggered education and experience timeline
+- Interactive skill-category explorer and animated code examples
+- Project cards with links to their GitHub repositories
+- Interactive canvas globe and contact form that opens the visitor's email app
+- LeetCode activity calendar with cached data and a fallback image
+- Resume PDF that opens in the browser's PDF viewer
+- Reduced-motion support
+
+## Requirements
+
+- Node.js 18 or newer
+- npm
 
 ## Run locally
+
+From the project directory:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally http://localhost:5173).
+Open the local address printed by Vite, usually `http://localhost:5173`.
 
-## Production build
+## Available commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the local Vite development server |
+| `npm run build` | Create the production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
+
+## Update portfolio content
+
+Most personal information and portfolio entries are defined in [`src/data/portfolio.js`](./src/data/portfolio.js). Update the profile, About section, skills, projects, education, and experience there.
+
+To replace the resume, overwrite `public/resume.pdf`. The Resume link in the hero opens this file in a new browser tab, where the PDF viewer offers a download control.
+
+Other useful locations:
+
+- `src/components/` — React components for each section of the site
+- `src/styles.css` — Layout, responsive breakpoints, and visual styling
+- `public/about-portrait.png` — About-section portrait
+- `public/leetcode-calendar.png` — LeetCode calendar fallback image
+- `api/leetcode-calendar.js` — Vercel serverless endpoint for the LeetCode calendar
+
+## Build and preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The production files are generated in `dist/`.
-
-## Personalize before publishing
-
-1. Edit `src/data/portfolio.js` to update your email, LinkedIn, LeetCode, resume URL, projects and certifications.
-2. Add your resume PDF as `public/resume.pdf`.
-3. Replace placeholder repository URLs with the exact repositories for each project.
-4. Add real project screenshots in `public/` if you want image thumbnails; the current cards use CSS artwork.
-5. Confirm academic details and dates before publishing.
+Vite writes the production files to `dist/`.
 
 ## Deploy to Vercel
 
-Import the GitHub repository into Vercel. Framework preset: **Vite**. Build command: `npm run build`. Output directory: `dist`.
+1. Import the GitHub repository into Vercel.
+2. Select **Vite** as the framework preset.
+3. Use `npm run build` as the build command.
+4. Use `dist` as the output directory.
+5. Deploy the project.
 
-## Live LeetCode calendar
+The `api/leetcode-calendar.js` endpoint is a Vercel Function. Local Vite development and preview do not run that function, so the browser requests the community calendar provider directly in those environments.
 
-The calendar reads the public `/:username/calendar` endpoint from the community-maintained [alfa-leetcode-api](https://github.com/alfaarghya/alfa-leetcode-api). LeetCode does not provide a supported public calendar API; this provider is a custom wrapper around LeetCode's undocumented GraphQL interface, so its availability and update delay are not guaranteed.
+## LeetCode calendar
 
-On Vercel, `api/leetcode-calendar.js` proxies the provider and lets the CDN cache successful responses for 30 minutes, with stale-while-revalidate enabled for up to an additional hour. The browser also saves the last successful calendar locally, fetches on page load, and checks for updates every 30 minutes while visible. If an update fails, the portfolio labels the saved data as stale; if no saved data exists, it uses the existing calendar image fallback. The sync timestamp is the time the cached provider response was retrieved, not a guarantee of real-time LeetCode updates.
+The calendar uses the community-maintained [alfa-leetcode-api](https://github.com/alfaarghya/alfa-leetcode-api). LeetCode does not provide a supported public calendar API, so provider availability and update timing are not guaranteed.
 
-During `npm run dev` and local `npm run preview`, the browser calls the community provider directly because Vite does not run Vercel Functions. The same browser cache and refresh interval apply. Deploy to Vercel to use the shared serverless/CDN cache.
+On Vercel, the API function caches successful responses for 30 minutes and allows stale data to be served while refreshing. The browser also caches the last successful response and checks for updates every 30 minutes while the page is visible. If an update fails, saved activity is shown as stale; if no saved data is available, the fallback image is used.
 
-## File structure
+## Repository structure
 
 ```text
-simran-portfolio/
+.
 ├── api/
-│   └── leetcode-calendar.js      # Cached Vercel proxy for public LeetCode activity
+│   └── leetcode-calendar.js
 ├── public/
-│   └── resume.pdf                 # Add your resume here
+│   ├── about-portrait.png
+│   ├── favicon.svg
+│   ├── leetcode-calendar.png
+│   └── resume.pdf
 ├── src/
 │   ├── components/
-│   │   ├── About.jsx
-│   │   ├── CodingProfiles.jsx
-│   │   ├── Contact.jsx
-│   │   ├── Footer.jsx
-│   │   ├── Hero.jsx
-│   │   ├── Journey.jsx
-│   │   ├── Navbar.jsx
-│   │   ├── Projects.jsx
-│   │   ├── SectionHeading.jsx
-│   │   └── TechStack.jsx
 │   ├── data/
-│   │   └── portfolio.js           # Edit personal content here
+│   │   └── portfolio.js
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── styles.css
 ├── index.html
 ├── package.json
+├── vite.config.js
 └── README.md
 ```
