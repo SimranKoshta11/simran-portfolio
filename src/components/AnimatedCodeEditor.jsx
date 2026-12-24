@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { Activity, Braces, Cpu, Pause, Play, RotateCcw, Terminal } from 'lucide-react';
 import { codeSnippets } from '../data/portfolio';
 
@@ -18,8 +18,8 @@ const TOKEN_REGEX =
 
 const CONSOLE_OUTPUTS = {
   astar: '$ ./a_star_router --from MainGate --to CSE_Lab_302\n> Path found: 14 nodes · 82.4m indoor route',
-  cnn: '$ python traffic_sign_cnn.py --eval gtsrb_test\n> 43 classes evaluated · Test Accuracy: 98.86%',
-  tvloss: '$ python tv_regularization.py --volume fcd_mri\n> 3D nnU-Net + TV(0.05) · Spatial coherence active',
+  cnn: '$ python traffic_cnn.py --eval gtsrb_test\n> 43 classes evaluated · Test Accuracy: 98.86%',
+  tvloss: '$ python tv_loss.py --volume fcd_mri\n> 3D nnU-Net + TV(0.05) · Spatial coherence active',
 };
 
 function highlightLine(line) {
@@ -53,6 +53,8 @@ function highlightLine(line) {
 }
 
 export default function AnimatedCodeEditor() {
+  const editorRef = useRef(null);
+  const isInView = useInView(editorRef, { amount: 0.1 });
   const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -66,12 +68,10 @@ export default function AnimatedCodeEditor() {
   }, [fullText, prefersReducedMotion]);
 
   useEffect(() => {
-    if (prefersReducedMotion || !isPlaying) return undefined;
+    if (prefersReducedMotion || !isPlaying || !isInView) return undefined;
 
     if (charCount < fullText.length) {
-      const nextChar = fullText[charCount];
-      const delay = nextChar === '\n' ? 50 : nextChar === ' ' ? 10 : 18;
-      const timer = setTimeout(() => setCharCount((c) => c + 1), delay);
+      const timer = setTimeout(() => setCharCount((count) => Math.min(count + 4, fullText.length)), 35);
       return () => clearTimeout(timer);
     }
 
@@ -80,7 +80,7 @@ export default function AnimatedCodeEditor() {
     }, 3600);
 
     return () => clearTimeout(pauseTimer);
-  }, [charCount, fullText, isPlaying, prefersReducedMotion]);
+  }, [charCount, fullText, isInView, isPlaying, prefersReducedMotion]);
 
   const visibleText = fullText.slice(0, charCount);
   const visibleLines = visibleText.split('\n');
@@ -98,7 +98,7 @@ export default function AnimatedCodeEditor() {
   };
 
   return (
-    <div className="code-window">
+    <div className="code-window" ref={editorRef}>
       <div className="code-window-head">
         <div className="window-dots" aria-hidden="true">
           <i />

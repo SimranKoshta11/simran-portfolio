@@ -44,7 +44,7 @@ export default function Contact() {
     <section className="section-wrap section contact-section" id="contact">
       <SectionHeading
         title="Get In Touch"
-        description="Open to software engineering opportunities, research collaborations, and thoughtful technical conversations."
+        description="Open to engineering, research, and thoughtful technical collaborations."
       />
 
       <div className="contact-showcase">
@@ -132,7 +132,6 @@ export default function Contact() {
             <div className="contact-email-shortcuts" aria-label="Direct email addresses">
               {[
                 ['personal', 'PERSONAL EMAIL', profile.email],
-                ['institute', 'INSTITUTE EMAIL', profile.instituteEmail],
               ].map(([key, label, email]) => (
                 <div className="contact-email-shortcut" key={key}>
                   <a href={`mailto:${email}`} title={email}>

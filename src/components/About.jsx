@@ -7,7 +7,7 @@ export default function About() {
     <section className="section-wrap section" id="about">
       <SectionHeading
         title="About Me"
-        description="Computer Science undergraduate at NIT Calicut combining research depth with practical software engineering."
+        description="NIT Calicut CS undergraduate building software and researching deep learning."
       />
 
       <motion.div

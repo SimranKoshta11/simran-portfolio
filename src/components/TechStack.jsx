@@ -28,7 +28,7 @@ export default function TechStack() {
     <section className="section-wrap section" id="stack">
       <SectionHeading
         title="Tech Stack & Logic"
-        description="Core languages, frameworks, and computer science foundations from my coursework, research, and engineering projects."
+        description="Languages, frameworks, and CS foundations I use in projects and research."
       />
 
       <div className="skill-explorer">

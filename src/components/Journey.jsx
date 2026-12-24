@@ -14,7 +14,7 @@ export default function Journey() {
     <section className="section-wrap section" id="journey">
       <SectionHeading
         title="Education & Work Experience"
-        description="A chronological look at my education, research internship, and campus engineering & design roles."
+        description="Education, research, and campus roles—at a glance."
       />
 
       <div className="vertical-journey">
@@ -36,16 +36,11 @@ export default function Journey() {
               <motion.div
                 className={`timeline-item ${i % 2 === 0 ? 'timeline-item-left' : 'timeline-item-right'}`}
                 key={edu.degree}
-                style={{ transformPerspective: 1100, transformStyle: 'preserve-3d' }}
                 initial={prefersReducedMotion ? false : {
                   opacity: 0,
-                  x: i % 2 === 0 ? -28 : 28,
-                  y: 24,
-                  z: -36,
-                  rotateX: 8,
-                  rotateY: i % 2 === 0 ? -9 : 9,
+                  y: 18,
                 }}
-                whileInView={{ opacity: 1, x: 0, y: 0, z: 0, rotateX: 0, rotateY: 0 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{
                   delay: prefersReducedMotion ? 0 : i * 0.1,
@@ -53,9 +48,7 @@ export default function Journey() {
                   ease: [0.2, 0.8, 0.2, 1],
                 }}
                 whileHover={prefersReducedMotion ? undefined : {
-                  y: -5,
-                  rotateX: 1.2,
-                  rotateY: i % 2 === 0 ? -1 : 1,
+                  y: -3,
                   transition: { duration: 0.2 },
                 }}
               >
@@ -83,7 +76,7 @@ export default function Journey() {
                       <span className="edu-score">{edu.score}</span>
                     </div>
                   </div>
-                  <p className="timeline-desc">{edu.detail}</p>
+                  {edu.detail && <p className="timeline-desc">{edu.detail}</p>}
                 </div>
               </motion.div>
             ))}
@@ -110,16 +103,11 @@ export default function Journey() {
                 <motion.div
                   className={`timeline-item ${i % 2 === 0 ? 'timeline-item-left' : 'timeline-item-right'}`}
                   key={`${item.role}-${item.organization}`}
-                  style={{ transformPerspective: 1100, transformStyle: 'preserve-3d' }}
                   initial={prefersReducedMotion ? false : {
                     opacity: 0,
-                    x: i % 2 === 0 ? -28 : 28,
-                    y: 24,
-                    z: -36,
-                    rotateX: 8,
-                    rotateY: i % 2 === 0 ? -9 : 9,
+                    y: 18,
                   }}
-                  whileInView={{ opacity: 1, x: 0, y: 0, z: 0, rotateX: 0, rotateY: 0 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{
                     delay: prefersReducedMotion ? 0 : i * 0.1,
@@ -127,9 +115,7 @@ export default function Journey() {
                     ease: [0.2, 0.8, 0.2, 1],
                   }}
                   whileHover={prefersReducedMotion ? undefined : {
-                    y: -5,
-                    rotateX: 1.2,
-                    rotateY: i % 2 === 0 ? -1 : 1,
+                    y: -3,
                     transition: { duration: 0.2 },
                   }}
                 >

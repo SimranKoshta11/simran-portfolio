@@ -8,10 +8,21 @@ export default function Footer() {
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
-    const updateVisibility = () => setShowBackToTop(window.scrollY > 480);
-    updateVisibility();
-    window.addEventListener('scroll', updateVisibility, { passive: true });
-    return () => window.removeEventListener('scroll', updateVisibility);
+    const hero = document.getElementById('home');
+    if (!hero) return undefined;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      const updateVisibility = () => setShowBackToTop(window.scrollY > 480);
+      updateVisibility();
+      window.addEventListener('scroll', updateVisibility, { passive: true });
+      return () => window.removeEventListener('scroll', updateVisibility);
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowBackToTop(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
   }, []);
 
   const scrollToTop = () => {

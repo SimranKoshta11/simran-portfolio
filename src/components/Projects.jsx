@@ -25,7 +25,7 @@ function NavigationVisual() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <motion.path
+      <path
         d="M 54 62 L 54 72 L 155 72 L 155 104 L 246 104"
         fill="none"
         stroke="#6ee7b7"
@@ -33,27 +33,11 @@ function NavigationVisual() {
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray="8 6"
-        animate={{ strokeDashoffset: [28, 0] }}
-        transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
       />
 
-      <motion.circle
-        cx="54"
-        cy="62"
-        r="5"
-        fill="#6ee7b7"
-        animate={{ scale: [1, 1.28, 1] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      />
+      <circle cx="54" cy="62" r="5" fill="#6ee7b7" />
       <circle cx="155" cy="72" r="4" fill="#0d131d" stroke="#6ee7b7" strokeWidth="2" />
-      <motion.circle
-        cx="246"
-        cy="104"
-        r="5.5"
-        fill="#a7f3d0"
-        animate={{ scale: [1, 1.3, 1] }}
-        transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-      />
+      <circle cx="246" cy="104" r="5.5" fill="#a7f3d0" />
     </svg>
   );
 }
@@ -68,20 +52,15 @@ function VisionVisual() {
       <circle cx="76" cy="82" r="1.8" fill="#f1f5f9" />
 
       {/* Animated scan line */}
-      <motion.g
-        animate={{ y: [0, 70, 0] }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <line
-          x1="36"
-          x2="116"
-          y1="32"
-          y2="32"
-          stroke="#a7f3d0"
-          strokeWidth="1.5"
-          strokeOpacity="0.8"
-        />
-      </motion.g>
+      <line
+        x1="36"
+        x2="116"
+        y1="66"
+        y2="66"
+        stroke="#a7f3d0"
+        strokeWidth="1.5"
+        strokeOpacity="0.8"
+      />
 
       {/* CNN feature flow */}
       <path d="M 126 66 L 150 66" stroke="rgba(148,163,184,0.4)" strokeWidth="1.5" strokeDasharray="3 3" />
@@ -149,7 +128,7 @@ export default function Projects() {
     <section className="section-wrap section" id="projects">
       <SectionHeading
         title="Selected Projects"
-        description="Engineering and research projects from my resume—focused on real problems, clean architecture, and measurable outcomes."
+        description="Software, mobile, and computer-vision work built around real problems."
       />
 
       <div className="projects-grid">

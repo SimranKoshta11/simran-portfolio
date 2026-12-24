@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Terminal } from 'lucide-react';
 import SectionHeading from './SectionHeading';
@@ -118,7 +117,6 @@ export default function CodingProfiles() {
   const [status, setStatus] = useState('loading');
   const [syncState, setSyncState] = useState('loading');
   const [lastSynced, setLastSynced] = useState(null);
-  const [tooltip, setTooltip] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -242,7 +240,7 @@ export default function CodingProfiles() {
     <section className="section-wrap section" id="coding">
       <SectionHeading
         title="Leetcode Progress"
-        description="Regular practice in data structures, algorithms, and complexity analysis on LeetCode."
+        description="A year of submissions, synced with LeetCode."
       />
 
       <motion.div
@@ -326,59 +324,29 @@ export default function CodingProfiles() {
                       </span>
                     ))}
                   </div>
-                  <motion.div
+                  <div
                     className="lc-heatmap"
                     role="grid"
                     aria-label="LeetCode submission calendar"
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.25 }}
-                    variants={{
-                      hidden: {},
-                      visible: { transition: { staggerChildren: 0.004 } },
-                    }}
                   >
                     {calendar.weeks.map((week, wIdx) => (
-                      <motion.div
+                      <div
                       className={`lc-week${monthStartWeeks.has(wIdx) && wIdx > 0 ? ' lc-week-month-start' : ''}`}
                         key={wIdx}
                         role="row"
-                        variants={{
-                          hidden: {},
-                          visible: { transition: { staggerChildren: 0.012 } },
-                        }}
                       >
                         {week.map((day) => (
-                          <motion.span
+                          <span
                             key={day.key}
                             role="gridcell"
                             className={`lc-cell ${day.inRange ? `level-${getLevel(day.count)}` : 'out'}`}
                             aria-label={day.inRange ? `${day.key}: ${day.count} submissions` : undefined}
-                            onMouseEnter={(event) => {
-                              if (!day.inRange) return;
-                              const rect = event.currentTarget.getBoundingClientRect();
-                              setTooltip({
-                                date: day.key,
-                                count: day.count,
-                                left: Math.max(100, Math.min(rect.left + rect.width / 2, window.innerWidth - 100)),
-                                top: Math.max(rect.top, 82),
-                              });
-                            }}
-                            onMouseLeave={() => setTooltip(null)}
-                            whileHover={day.inRange ? { scale: 1.28, zIndex: 4 } : undefined}
-                            variants={{
-                              hidden: { opacity: 0, scale: 0.65 },
-                              visible: {
-                                opacity: day.inRange ? 1 : 0.18,
-                                scale: 1,
-                                transition: { duration: 0.2, ease: 'easeOut' },
-                              },
-                            }}
+                            title={day.inRange ? `${day.key}: ${day.count} submissions` : undefined}
                           />
                         ))}
-                      </motion.div>
+                      </div>
                     ))}
-                  </motion.div>
+                  </div>
                 </div>
               </div>
               <div className="activity-legend">
@@ -416,17 +384,6 @@ export default function CodingProfiles() {
           )}
         </div>
       </motion.div>
-      {tooltip && createPortal(
-        <div
-          className="lc-tooltip"
-          role="tooltip"
-          style={{ left: tooltip.left, top: tooltip.top }}
-        >
-          <span>{tooltip.date}</span>
-          <strong>{tooltip.count} {tooltip.count === 1 ? 'submission' : 'submissions'}</strong>
-        </div>,
-        document.body
-      )}
     </section>
   );
 }

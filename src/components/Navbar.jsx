@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
@@ -17,28 +17,22 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('#home');
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
     const sectionIds = ['home', 'about', 'stack', 'projects', 'coding', 'journey', 'contact'];
+    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
     let frame = null;
 
-    const updateActive = () => {
-      const headerBottom = document.querySelector('.navbar-wrap')?.getBoundingClientRect().bottom || 0;
+    const updateActiveFallback = () => {
       let current = '#home';
 
       sectionIds.forEach((id) => {
         const section = document.getElementById(id);
-        if (section && section.getBoundingClientRect().top <= headerBottom + 24) {
+        if (section && section.getBoundingClientRect().top <= window.innerHeight * 0.2) {
           current = `#${id}`;
         }
       });
@@ -47,24 +41,59 @@ export default function Navbar() {
         current = '#contact';
       }
 
-      setActive(current);
+      setActive((previous) => previous === current ? previous : current);
     };
 
-    const scheduleUpdate = () => {
+    const updateScrollState = () => {
+      const nextScrolled = window.scrollY > 20;
+      if (scrolledRef.current !== nextScrolled) {
+        scrolledRef.current = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+        setActive((previous) => previous === '#contact' ? previous : '#contact');
+      }
+    };
+
+    const scheduleFallbackUpdate = () => {
       if (frame !== null) return;
       frame = window.requestAnimationFrame(() => {
         frame = null;
-        updateActive();
+        updateScrollState();
+        updateActiveFallback();
       });
     };
 
-    updateActive();
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+
+    let sectionObserver;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const intersectingSections = new Map();
+      sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) intersectingSections.set(entry.target.id, entry);
+          else intersectingSections.delete(entry.target.id);
+        });
+
+        const current = [...intersectingSections.values()]
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (current) {
+          const nextActive = `#${current.target.id}`;
+          setActive((previous) => previous === nextActive ? previous : nextActive);
+        }
+      }, { rootMargin: '-18% 0px -62% 0px' });
+      sections.forEach((section) => sectionObserver.observe(section));
+    } else {
+      window.addEventListener('scroll', scheduleFallbackUpdate, { passive: true });
+      window.addEventListener('resize', scheduleFallbackUpdate, { passive: true });
+    }
 
     return () => {
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('scroll', scheduleFallbackUpdate);
+      window.removeEventListener('resize', scheduleFallbackUpdate);
+      sectionObserver?.disconnect();
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, []);

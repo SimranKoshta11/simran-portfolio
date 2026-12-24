@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
+const NODE_COUNT = 58;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const NODES = Array.from({ length: 58 }, (_, index) => {
-  const y = 1 - (2 * (index + 0.5)) / 58;
+const NODES = Array.from({ length: NODE_COUNT }, (_, index) => {
+  const y = 1 - (2 * (index + 0.5)) / NODE_COUNT;
   return {
     latitude: Math.asin(y),
     longitude: index * GOLDEN_ANGLE,
   };
 });
+
+const LATITUDE_LINES = [-1.15, -0.77, -0.38, 0, 0.38, 0.77, 1.15].map((latitude) =>
+  Array.from({ length: 48 }, (_, index) => [latitude, (index / 48) * Math.PI * 2])
+);
+const LONGITUDE_LINES = Array.from({ length: 12 }, (_, lineIndex) => {
+  const longitude = (lineIndex / 12) * Math.PI * 2;
+  return Array.from({ length: 37 }, (_, index) => [
+    -1.42 + (index / 36) * 2.84,
+    longitude,
+  ]);
+});
+const NETWORK_EDGES = NODES.flatMap((_, index) =>
+  [3, 8].map((offset) => [index, (index + offset) % NODE_COUNT])
+);
 
 function projectPoint(latitude, longitude, rotation, centerX, centerY, radius) {
   const rotatedLongitude = longitude + rotation.y;
@@ -29,10 +44,8 @@ function drawCurve(context, coordinates, project, closePath = false, highlight =
   const segmentCount = closePath ? coordinates.length : coordinates.length - 1;
 
   for (let index = 0; index < segmentCount; index += 1) {
-    const start = coordinates[index];
-    const end = coordinates[(index + 1) % coordinates.length];
-    const first = project(...start);
-    const second = project(...end);
+    const first = project(...coordinates[index]);
+    const second = project(...coordinates[(index + 1) % coordinates.length]);
     const isFront = (first.z + second.z) / 2 > 0;
 
     context.beginPath();
@@ -49,8 +62,10 @@ function drawCurve(context, coordinates, project, closePath = false, highlight =
 export default function InteractiveGlobe() {
   const canvasRef = useRef(null);
   const rotationRef = useRef({ x: -0.16, y: 0.22 });
+  const velocityRef = useRef({ x: 0, y: 0 });
   const dragRef = useRef(null);
   const drawRef = useRef(null);
+  const requestFrameRef = useRef(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -64,7 +79,8 @@ export default function InteractiveGlobe() {
     let height = 0;
     let frameId = null;
     let lastFrame = 0;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    let isVisible = true;
+    let isPageVisible = document.visibilityState !== 'hidden';
 
     const draw = () => {
       if (!width || !height) return;
@@ -107,39 +123,26 @@ export default function InteractiveGlobe() {
       context.arc(centerX, centerY, radius, 0, Math.PI * 2);
       context.clip();
 
-      [-1.15, -0.77, -0.38, 0, 0.38, 0.77, 1.15].forEach((latitude) => {
-        const coordinates = Array.from({ length: 48 }, (_, index) => [
-          latitude,
-          (index / 48) * Math.PI * 2,
-        ]);
-        drawCurve(context, coordinates, project, true, latitude === 0);
-      });
-
-      Array.from({ length: 12 }, (_, lineIndex) => {
-        const longitude = (lineIndex / 12) * Math.PI * 2;
-        const coordinates = Array.from({ length: 37 }, (_, index) => [
-          -1.42 + (index / 36) * 2.84,
-          longitude,
-        ]);
-        drawCurve(context, coordinates, project);
-      });
+      LATITUDE_LINES.forEach((coordinates, index) =>
+        drawCurve(context, coordinates, project, true, index === 3)
+      );
+      LONGITUDE_LINES.forEach((coordinates) => drawCurve(context, coordinates, project));
 
       const projectedNodes = NODES.map((node) =>
         project(node.latitude, node.longitude)
       );
-      projectedNodes.forEach((point, index) => {
-        [3, 8].forEach((offset) => {
-          const next = projectedNodes[(index + offset) % projectedNodes.length];
-          const depth = (point.z + next.z) / 2;
-          if (depth < -0.15) return;
+      NETWORK_EDGES.forEach(([start, end]) => {
+        const first = projectedNodes[start];
+        const second = projectedNodes[end];
+        const depth = (first.z + second.z) / 2;
+        if (depth < -0.15) return;
 
-          context.beginPath();
-          context.moveTo(point.x, point.y);
-          context.lineTo(next.x, next.y);
-          context.strokeStyle = `rgba(52, 211, 153, ${0.08 + Math.max(0, depth) * 0.12})`;
-          context.lineWidth = 0.65;
-          context.stroke();
-        });
+        context.beginPath();
+        context.moveTo(first.x, first.y);
+        context.lineTo(second.x, second.y);
+        context.strokeStyle = `rgba(52, 211, 153, ${0.08 + Math.max(0, depth) * 0.12})`;
+        context.lineWidth = 0.65;
+        context.stroke();
       });
 
       projectedNodes.forEach((point) => {
@@ -157,10 +160,7 @@ export default function InteractiveGlobe() {
       context.arc(centerX, centerY, radius, 0, Math.PI * 2);
       context.strokeStyle = 'rgba(110, 231, 183, 0.5)';
       context.lineWidth = 1;
-      context.shadowColor = 'rgba(52, 211, 153, 0.28)';
-      context.shadowBlur = 12;
       context.stroke();
-      context.shadowBlur = 0;
 
       context.save();
       context.translate(centerX, centerY);
@@ -169,75 +169,143 @@ export default function InteractiveGlobe() {
       context.ellipse(0, 0, radius * 1.34, radius * 0.44, 0, 0, Math.PI);
       context.strokeStyle = 'rgba(110, 231, 183, 0.52)';
       context.lineWidth = 1.5;
-      context.shadowColor = 'rgba(52, 211, 153, 0.5)';
-      context.shadowBlur = 9;
       context.stroke();
       context.restore();
+    };
+
+    const requestDraw = () => {
+      if (frameId !== null || !isVisible || !isPageVisible) return;
+      frameId = window.requestAnimationFrame((timestamp) => {
+        frameId = null;
+        if (!isVisible || !isPageVisible) return;
+
+        const timeSinceDraw = lastFrame ? timestamp - lastFrame : 33;
+        if (timeSinceDraw < 33) {
+          requestDraw();
+          return;
+        }
+        const elapsed = Math.min(timeSinceDraw, 50);
+        lastFrame = timestamp;
+        const velocity = velocityRef.current;
+        const isCoasting = Math.abs(velocity.x) + Math.abs(velocity.y) > 0.000025;
+
+        if (isCoasting && !draggingRef.current) {
+          rotationRef.current.x = Math.max(-1.2, Math.min(1.2, rotationRef.current.x + velocity.x * elapsed));
+          rotationRef.current.y += velocity.y * elapsed;
+          const decay = Math.exp(-elapsed / 420);
+          velocity.x *= decay;
+          velocity.y *= decay;
+          if (Math.abs(velocity.x) + Math.abs(velocity.y) <= 0.000025) {
+            velocity.x = 0;
+            velocity.y = 0;
+          }
+        } else if (!draggingRef.current && !prefersReducedMotion) {
+          rotationRef.current.y += elapsed * 0.000075;
+        }
+
+        draw();
+        if (!draggingRef.current && (!prefersReducedMotion || velocity.x || velocity.y)) {
+          requestDraw();
+        }
+      });
     };
 
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
       width = bounds.width;
       height = bounds.height;
+      const pixelRatio = Math.min(
+        window.devicePixelRatio || 1,
+        window.innerWidth <= 680 ? 1.25 : 1.5
+      );
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       draw();
     };
 
-    const animate = (timestamp) => {
-      if (document.visibilityState !== 'hidden') {
-        if (lastFrame && !draggingRef.current) {
-          rotationRef.current.y += Math.min(timestamp - lastFrame, 32) * 0.00016;
-        }
-        draw();
+    const onVisibilityChange = () => {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (!isPageVisible && frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+        frameId = null;
+      } else {
+        requestDraw();
       }
-      lastFrame = timestamp;
-      frameId = window.requestAnimationFrame(animate);
     };
 
     drawRef.current = draw;
+    requestFrameRef.current = requestDraw;
     resize();
 
     let resizeObserver;
+    let intersectionObserver;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(canvas);
     } else {
-      window.addEventListener('resize', resize);
+      window.addEventListener('resize', resize, { passive: true });
     }
 
-    if (!prefersReducedMotion) frameId = window.requestAnimationFrame(animate);
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) {
+          lastFrame = 0;
+          requestDraw();
+        } else if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+          frameId = null;
+        }
+      });
+      intersectionObserver.observe(canvas);
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    requestDraw();
 
     return () => {
       if (frameId !== null) window.cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       drawRef.current = null;
+      requestFrameRef.current = null;
     };
   }, [prefersReducedMotion]);
 
   const handlePointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+    };
+    velocityRef.current = { x: 0, y: 0 };
     draggingRef.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
   };
 
   const handlePointerMove = (event) => {
-    if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) return;
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
 
-    const deltaX = event.clientX - dragRef.current.x;
-    const deltaY = event.clientY - dragRef.current.y;
-    dragRef.current.x = event.clientX;
-    dragRef.current.y = event.clientY;
+    const deltaX = event.clientX - drag.x;
+    const deltaY = event.clientY - drag.y;
+    const elapsed = Math.max(event.timeStamp - drag.time, 1);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.time = event.timeStamp;
     rotationRef.current.y += deltaX * 0.008;
-    rotationRef.current.x = Math.max(
-      -1.2,
-      Math.min(1.2, rotationRef.current.x + deltaY * 0.008)
-    );
-    drawRef.current?.();
+    rotationRef.current.x = Math.max(-1.2, Math.min(1.2, rotationRef.current.x + deltaY * 0.008));
+    velocityRef.current = {
+      x: deltaY * 0.008 / elapsed,
+      y: deltaX * 0.008 / elapsed,
+    };
+    requestFrameRef.current?.();
   };
 
   const handlePointerEnd = (event) => {
@@ -245,6 +313,8 @@ export default function InteractiveGlobe() {
     dragRef.current = null;
     draggingRef.current = false;
     setDragging(false);
+    if (!prefersReducedMotion) requestFrameRef.current?.();
+    else velocityRef.current = { x: 0, y: 0 };
   };
 
   const handleKeyDown = (event) => {
